@@ -1,0 +1,30 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "my-learn: 配置 CMake",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Debug", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"],
+            "problemMatcher": []
+        },
+        {
+            "label": "my-learn: 编译",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "${workspaceFolder}/build", "--parallel"],
+            "dependsOn": "my-learn: 配置 CMake",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "my-learn: 编译并运行三角形",
+            "type": "process",
+            "command": "${workspaceFolder}/build/vulkan_triangle",
+            "options": {"cwd": "${workspaceFolder}"},
+            "dependsOn": "my-learn: 编译",
+            "group": {"kind": "build", "isDefault": true},
+            "problemMatcher": [],
+            "presentation": {"reveal": "always", "panel": "dedicated", "clear": true}
+        }
+    ]
+}

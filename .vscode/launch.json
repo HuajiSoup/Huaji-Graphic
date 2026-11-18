@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "my-learn: 调试 my-learn 项目",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/vulkan_triangle",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "preLaunchTask": "my-learn: 编译",
+            "setupCommands": [
+                {
+                    "description": "启用 GDB 标准库类型美化显示",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        }
+    ]
+}
