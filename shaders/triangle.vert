@@ -1,21 +1,24 @@
 #version 450
 
-// 第一个示例直接在 shader 中定义顶点，暂时不需要顶点缓冲。
-const vec2 positions[3] = vec2[](
-    vec2( 0.0, -0.6),
-    vec2( 0.6,  0.6),
-    vec2(-0.6,  0.6)
-);
-const vec3 colors[3] = vec3[](
-    vec3(1.0, 0.0, 0.0),
-    vec3(0.0, 1.0, 0.0),
-    vec3(0.0, 0.0, 1.0)
-);
+// location 与 C++ 的 VkVertexInputAttributeDescription 对应。
+layout(location = 0) in vec3 inPosition;
+layout(location = 1) in vec3 inColor;
+layout(location = 2) in vec3 inNormal;
+
+// C++ 传入列主序的 MVP 与 model，总共 128 字节。
+layout(push_constant) uniform Transform {
+    mat4 mvp;
+    mat4 model;
+} transform;
 
 layout(location = 0) out vec3 vertexColor;
+layout(location = 1) out vec3 worldNormal;
+layout(location = 2) out vec3 worldPosition;
 
 void main() {
-    // w=1，因此透视除法后 xy 不变；Vulkan 深度范围是 [0,1]。
-    gl_Position = vec4(positions[gl_VertexIndex], 0.0, 1.0);
-    vertexColor = colors[gl_VertexIndex];
+    gl_Position = transform.mvp * vec4(inPosition, 1.0);
+    vertexColor = inColor;
+    worldPosition = (transform.model * vec4(inPosition, 1.0)).xyz;
+    // 非均匀缩放时需要逆转置，才能保持法线与表面垂直。
+    worldNormal = transpose(inverse(mat3(transform.model))) * inNormal;
 }

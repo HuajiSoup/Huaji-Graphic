@@ -2,11 +2,19 @@
 
 滑稽水怪正在试图制作下一个原神。。
 
-## 第一个实验：Vulkan 彩色三角形
+**阶段总记录：[图形学学习与项目适配进度](docs/learning-progress.md)**，涵盖图形学实践、AI 辅助实现说明、前辈项目适配及后续方向。
 
-独立的 **C++17 + Vulkan 1.0 + GLFW** 示例，不依赖 UnlimitedLife、AVE 或 alib5。
-使用传统 Render Pass，显示一个深色背景上的 RGB 插值三角形。
-支持调整窗口大小、最小化/恢复；按 Esc 或关闭窗口退出。
+## 当前实验：轨迹摄像机、云雾与阴影
+
+独立的 **C++17 + Vulkan 1.0 + GLFW** 示例。地面、三个方块和四根立柱组成简单场景，
+摄像机每 24 秒环绕一周并始终看向场景中心，加入程序化体积云雾、方向光阴影和漫反射光照。
+无需新装依赖，也不需要尚未拿到的 alib5 配套源码。
+
+**阅读说明：[场景、摄像机与 Vulkan 封装](docs/scene-and-renderer.md)。**
+前一阶段的学习记录：[从彩色三角形到三维立方体](docs/2d-to-3d.md)。
+支持窗口缩放、最小化/恢复；按 **F** 切换云雾、**H** 切换阴影，按 Esc 退出。
+
+**算法说明：[简单云雾与阴影](docs/fog-and-shadows.md)。**
 
 ### 构建运行（Ubuntu / WSL2 Ubuntu）
 
@@ -45,13 +53,14 @@ Release 构建默认不启用校验层。
 保存修改后按 **Ctrl+Shift+B**，自动按顺序执行：
 
 ```text
-CMake 配置 → Ninja 编译 C++ 和着色器 → 启动三角形窗口
+CMake 配置 → Ninja 编译 C++ 和着色器 → 启动场景窗口
 ```
 
-任何一步失败都会阻止后续步骤，错误在终端中显示。按 Esc 关闭三角形窗口后可以再次运行。
+任何一步失败都会阻止后续步骤，错误在终端中显示。按 Esc 关闭场景窗口后可以再次运行。
 这组任务不需要 CMake Tools 或 Code Runner 扩展，也不依赖当前打开的是 `.cpp` 还是 shader。
 仅编译时，通过“终端 → 运行任务”选择 `my-learn: 编译`。
-这些是构建任务，快捷键不是 F5；F5 调试还需要单独配置调试器。
+两个目录也提供了 `launch.json`；安装 WSL 侧的 Microsoft C/C++ 扩展与 GDB 后，
+选择已有调试配置并按 F5，可先编译再启动调试。任务和程序名称仍沿用 triangle。
 
 CMake 负责描述源文件、依赖库和编译规则；Ninja 根据这些规则调用 g++ 和
 glslangValidator；VS Code 任务将命令串起来。修改后会增量编译，未变化的文件不会重复编译。
@@ -59,31 +68,31 @@ glslangValidator；VS Code 任务将命令串起来。修改后会增量编译�
 
 ### 文件与代码阅读顺序
 
-| 文件/函数 | 职责 |
+| 文件 | 职责 |
 | --- | --- |
-| `CMakeLists.txt` | 查找 Vulkan/GLFW，编译 C++，调用 glslangValidator 编译着色器 |
-| `shaders/triangle.vert` | 按 `gl_VertexIndex` 输出三个顶点的裁剪空间位置和 RGB 颜色 |
-| `shaders/triangle.frag` | 接收光栅化阶段插值后的颜色，输出片元 RGBA |
-| `src/main.cpp`：`run` | 按顺序初始化，处理事件，循环绘制 |
-| `initWindow` | 用 GLFW 创建窗口；不创建 OpenGL 上下文 |
-| `createInstance` | 创建 Vulkan 实例，接入窗口系统扩展和调试消息 |
-| `pickPhysicalDevice` / `createDevice` | 选择支持图形和呈现的设备，创建逻辑设备及队列 |
-| `createSwapchainResources` | 创建交换链、图像视图和帧缓冲，确定实际绘制尺寸 |
-| `createRenderPass` | 声明颜色附件、清屏/保存操作和图像布局转换 |
-| `createPipeline` | 组合着色器、三角形拓扑、光栅化和颜色输出等状态 |
-| `createCommandsAndSync` | 创建命令池、命令缓冲，以及同步用的信号量和 fence |
-| `recordCommands` | 录制清屏、绑定管线、设置视口、绘制三个顶点 |
-| `drawFrame` | 等待上一帧 → 获取图像 → 录制 → 提交 → 呈现 |
-| `recreateSwapchain` / `cleanup` | 处理窗口尺寸变化，并释放资源；初始化异常时也会清理 |
+| `src/main.cpp` | 创建场景和 Renderer，启动主循环 |
+| `src/scene.hpp` / `src/scene.cpp` | 网格、物体变换、场景摆放和摄像机轨迹，不含 Vulkan API |
+| `src/math.hpp` | 矩阵、lookAt 与 Vulkan 投影 |
+| `src/render/renderer.hpp` | 对场景层公开的渲染接口 |
+| `src/render/renderer.cpp` | 设备、交换链、深度缓冲、管线、逐帧录制、同步和释放 |
+| `src/render/buffer.hpp` | 顶点/索引/每帧 uniform 缓冲上传与更新及自动释放 |
+| `src/render/shadow_map.hpp` | 1024×1024 可采样深度图、光源 render pass 与同步依赖 |
+| `third_party/ave/` | 从 AVE 复用的交换链策略及精简适配的管线绑定，含来源许可证 |
+| `shaders/triangle.vert` | 顶点变换和世界空间法线 |
+| `shaders/triangle.frag` | 漫反射、表面阴影与到表面的雾积分 |
+| `shaders/atmosphere.glsl` | 共享 uniform、三维噪声、云雾密度、透射与散射、阴影采样 |
+| `shaders/shadow.vert` | 从光源视角生成深度 |
+| `shaders/sky.vert` / `sky.frag` | 全屏天空及天空方向的云雾积分 |
 
-这里的 **fence 供 CPU 等待 GPU 提交完成**，**semaphore 用于获取图像、绘制和呈现之间的同步**。
-为方便学习，只保留一个在途帧；用于呈现的 `renderFinished` 信号量按交换链图像分配，
-避免将“绘制完成”和“呈现已用完信号量”混为一谈。
+这是 AVE 部分功能的精简移植与学习项目后端重构，**没有移入完整 AVE 引擎**。
+原版仍依赖 alib5、C++26 反射等；具体来源和差异见上述阅读说明。
+程序名及 shader 文件名沿用 triangle，因此原有 VS Code 任务仍可使用。
 
-第一个实验没有顶点缓冲、描述符、纹理、深度缓冲或相机。顶点直接写在顶点着色器中，
-`vkCmdDraw(command, 3, 1, 0, 0)` 让 GPU 调用三次顶点着色器，形成一个三角形。
-接下来可以把顶点移到顶点缓冲，再加入变换矩阵和深度缓冲，扩展成三维立方体。
-本例要求同一个队列族支持图形与呈现，暂未实现独立呈现队列。
+每个物体通过 push constants 传入两个矩阵，共 128 字节。一个在途帧确保共享深度图安全，
+呈现信号量按交换链图像分配。网格初始化时上传，摄像机运动只更新矩阵。
+每帧另通过 176 字节 UBO 提供光源矩阵、相机和雾参数；描述符还绑定阴影深度纹理。
+当前使用同一个队列族进行图形绘制和呈现，未实现表面贴图、透明物体或硬件光线追踪。
+云雾默认沿视线采样 24 步，是入门实现，尚未采用低分辨率积分、时间重投影等优化。
 
 ### WSL2 能运行吗？
 
@@ -109,10 +118,9 @@ vulkaninfo --summary
 重新进入发行版；Windows 显卡驱动也应支持 WSL。不要在 WSL 内直接照搬原生 Linux
 内核显卡驱动安装步骤。
 
-本次实现环境检测到 WSL2 内核、`DISPLAY=:0`、`WAYLAND_DISPLAY=wayland-0` 和 `/mnt/wslg`；
-但当前执行环境缺少 CMake、g++、GLFW/Vulkan 开发文件及 Vulkan loader，也未看到
-`/dev/dxg`。因此**本次未完成编译或窗口画面验收**；这些结果只描述当前执行环境，
-最终请以上述命令在你自己的 WSL 终端中的结果为准。
+当前已在 llvmpipe 软件 Vulkan 上完成 Debug 编译、数学/场景/交换链测试，以及云雾和阴影开关、窗口缩放的运行与截图检查。
+已有的 ICD 3 加载失败警告仍存在，但未报告新的 Vulkan 校验层警告或错误。
+这不代表移动 GPU 性能或所有交互已验收；详细验证范围见迁移文档。
 
 参考：[Khronos Vulkan 教程](https://docs.vulkan.org/tutorial/latest/)、
 [交换链信号量复用](https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html)、
